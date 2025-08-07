@@ -5,10 +5,21 @@ from torch import nn
 import torch.nn.functional as F
 
 try:
-    from flash_attn_interface import flash_attn_func  # type: ignore[import]
+    from flash_attn_interface import flash_attn_func
 except ImportError:
-    # Fallback to FlashAttention 2
-    from flash_attn import flash_attn_func  # type: ignore[import]
+    try:
+        from flash_attn import flash_attn_func
+    except ImportError:
+        print("FlashAttention not found. Using vanilla PyTorch attention.")
+        # Fallback to vanilla PyTorch implementation
+        def flash_attn_func(q, k, v, causal=False):
+            # Transpose to (batch_size, num_heads, seq_len, head_dim)
+            q = q.transpose(1, 2)
+            k = k.transpose(1, 2)
+            v = v.transpose(1, 2)
+            attn_output = F.scaled_dot_product_attention(q, k, v, is_causal=causal)
+            # Transpose back to (batch_size, seq_len, num_heads, head_dim)
+            return attn_output.transpose(1, 2)
 
 from models.common import trunc_normal_init_
 

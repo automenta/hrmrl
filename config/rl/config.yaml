@@ -1,0 +1,14 @@
+defaults:
+  - env: cartpole
+  - algorithm: ppo
+  - model: hrm_rl_v1
+  - _self_
+
+# Main training configuration
+total_timesteps: 1_000_000
+n_steps: 2048 # Number of steps to run for each environment per update
+num_envs: 4 # Number of parallel environments
+seed: 42
+
+# Logging configuration
+log_interval: 10 # Log every N updates

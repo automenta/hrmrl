@@ -1,0 +1,17 @@
+name: ppo
+class: rl.algorithms.PPO
+
+# PPO specific hyperparameters
+ppo_epochs: 10
+ppo_clip: 0.2
+batch_size: 64
+
+# Common algorithm hyperparameters
+gamma: 0.99
+value_loss_coef: 0.5
+entropy_coef: 0.01
+
+# Optimizer settings
+lr: 3e-4
+weight_decay: 0.0
+optimizer_class: torch.optim.AdamW

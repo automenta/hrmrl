@@ -1,0 +1,24 @@
+name: hrm_rl_v1
+class: models.hrm.hrm_rl_v1.HRM_RL
+
+# HRM specific hyperparameters
+H_cycles: 2
+L_cycles: 2
+H_layers: 4
+L_layers: 4
+
+# Transformer config
+hidden_size: 128
+expansion: 4.0
+num_heads: 4
+pos_encodings: "rope"
+
+# Halting Q-learning config
+halt_max_steps: 8
+halt_exploration_prob: 0.1
+
+# Other params that will be set by the training script
+# batch_size: ???
+# obs_space: ???
+# action_space: ???
+# forward_dtype: "bfloat16"

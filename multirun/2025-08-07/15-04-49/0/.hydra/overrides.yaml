@@ -1,0 +1,2 @@
+- wandb.mode=disabled
+- total_timesteps=4096
