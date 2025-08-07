@@ -1,11 +1,20 @@
 import numpy as np
 import torch
 
+
 class ReplayBuffer:
     """
     A simple replay buffer for off-policy RL algorithms.
     """
-    def __init__(self, capacity: int, obs_shape: tuple, action_dim: int, device: str, obs_dtype=np.float32):
+
+    def __init__(
+        self,
+        capacity: int,
+        obs_shape: tuple,
+        action_dim: int,
+        device: str,
+        obs_dtype=np.float32,
+    ):
         """
         :param capacity: The maximum size of the buffer.
         :param obs_shape: The shape of the observations.
@@ -25,7 +34,14 @@ class ReplayBuffer:
         self.idx = 0
         self.size = 0
 
-    def add(self, obs: np.ndarray, action: np.ndarray, reward: float, next_obs: np.ndarray, done: bool):
+    def add(
+        self,
+        obs: np.ndarray,
+        action: np.ndarray,
+        reward: float,
+        next_obs: np.ndarray,
+        done: bool,
+    ):
         """
         Adds a transition to the buffer.
         """
@@ -38,7 +54,11 @@ class ReplayBuffer:
         self.idx = (self.idx + 1) % self.capacity
         self.size = min(self.size + 1, self.capacity)
 
-    def sample(self, batch_size: int) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    def sample(
+        self, batch_size: int
+    ) -> tuple[
+        torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor
+    ]:
         """
         Samples a batch of transitions from the buffer.
         """
@@ -52,7 +72,7 @@ class ReplayBuffer:
             torch.as_tensor(self.actions[idxs], device=self.device),
             torch.as_tensor(self.rewards[idxs], device=self.device),
             next_obs_tensor,
-            torch.as_tensor(self.dones[idxs], device=self.device)
+            torch.as_tensor(self.dones[idxs], device=self.device),
         )
 
     def __len__(self) -> int:

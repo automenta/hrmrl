@@ -1,0 +1,6 @@
+# @package agent
+name: vpg
+lr: 1e-4
+gamma: 0.99
+vf_coef: 0.5
+ent_coef: 0.01

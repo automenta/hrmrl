@@ -1,6 +1,6 @@
 import gymnasium as gym
 import numpy as np
-from typing import Optional, Dict
+
 
 class DiscretizingWrapper(gym.ObservationWrapper):
     def __init__(self, env: gym.Env, n_bins: int, default_clip_value: float = 10.0):
@@ -15,7 +15,9 @@ class DiscretizingWrapper(gym.ObservationWrapper):
         super().__init__(env)
 
         if not isinstance(env.observation_space, gym.spaces.Box):
-            raise ValueError("DiscretizingWrapper only works with Box observation spaces.")
+            raise ValueError(
+                "DiscretizingWrapper only works with Box observation spaces."
+            )
 
         self.n_bins = n_bins
 
@@ -28,7 +30,9 @@ class DiscretizingWrapper(gym.ObservationWrapper):
         self.obs_high[self.obs_high == np.inf] = default_clip_value
 
         # Define the new observation space
-        self.observation_space = gym.spaces.MultiDiscrete([self.n_bins] * len(self.obs_low))
+        self.observation_space = gym.spaces.MultiDiscrete(
+            [self.n_bins] * len(self.obs_low)
+        )
 
     def observation(self, obs: np.ndarray) -> np.ndarray:
         """

@@ -7,8 +7,9 @@ defaults:
 # Experiment settings
 total_timesteps: 50000
 seed: 42
+eval_interval: 10000
+n_eval_episodes: 10
+save_checkpoints: false
+record_video: true
 
 # Logging
-wandb:
-  project: "hrm_rl_experiments"
-  entity: null # or your wandb entity

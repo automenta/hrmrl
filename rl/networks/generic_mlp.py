@@ -2,15 +2,20 @@ import torch
 import torch.nn as nn
 from typing import Sequence
 
-class MLP(nn.Module):
+
+class GenericMLP(nn.Module):
     """
     A simple Multi-Layer Perceptron (MLP) network.
     """
-    def __init__(self, input_dim: int, output_dim: int, hidden_layers: Sequence[int] = (256, 256)):
+
+    def __init__(
+        self, input_dim: int, output_dim: int, hidden_layers: Sequence[int] = (256, 256)
+    ):
         """
         :param input_dim: The dimension of the input.
         :param output_dim: The dimension of the output.
-        :param hidden_layers: A sequence of integers representing the size of each hidden layer.
+        :param hidden_layers: A sequence of integers representing the size of
+                              each hidden layer.
         """
         super().__init__()
 

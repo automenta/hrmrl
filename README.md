@@ -32,32 +32,19 @@ pip3 install torch torchvision torchaudio --index-url $PYTORCH_INDEX_URL
 pip3 install packaging ninja wheel setuptools setuptools-scm
 ```
 
-Then install FlashAttention. For Hopper GPUs, install FlashAttention 3
+This project can be accelerated with `flash-attention`, which is an optional dependency.
 
-```bash
-git clone git@github.com:Dao-AILab/flash-attention.git
-cd flash-attention/hopper
-python setup.py install
-```
-
-For Ampere or earlier GPUs, install FlashAttention 2
-
+To install it (for Ampere or earlier GPUs):
 ```bash
 pip3 install flash-attn
 ```
+
+For Hopper GPUs, see the [official flash-attention repository](https://github.com/Dao-AILab/flash-attention) for installation instructions.
 
 ## Install Python Dependencies 🐍
 
 ```bash
 pip install -r requirements.txt
-```
-
-## W&B Integration 📈
-
-This project uses [Weights & Biases](https://wandb.ai/) for experiment tracking and metric visualization. Ensure you're logged in:
-
-```bash
-wandb login
 ```
 
 ## Run Experiments
@@ -188,4 +175,18 @@ OMP_NUM_THREADS=8 torchrun --nproc-per-node 8 evaluate.py checkpoint=<CHECKPOINT
       primaryClass={cs.AI},
       url={https://arxiv.org/abs/2506.21734}, 
 }
+```
+
+## Development
+
+This project uses `black` for code formatting and `flake8` for linting.
+
+To format the code, run:
+```bash
+black .
+```
+
+To check for linting issues, run:
+```bash
+flake8 .
 ```

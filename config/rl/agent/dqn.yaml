@@ -1,0 +1,11 @@
+# @package agent
+name: dqn
+lr: 1e-4
+gamma: 0.99
+replay_buffer_size: 10000
+learning_starts: 1000
+batch_size: 128
+tau: 0.005
+epsilon_start: 0.9
+epsilon_end: 0.05
+epsilon_decay: 1000

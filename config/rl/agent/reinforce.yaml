@@ -1,0 +1,4 @@
+# @package agent
+name: reinforce
+lr: 1e-4
+gamma: 0.99
