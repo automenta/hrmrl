@@ -1,7 +1,7 @@
 defaults:
   - agent: ppo
-  - network: mlp
-  - env: CartPole-v1
+  - network: hrm
+  - env: Pong-v5
   - _self_
 
 # Experiment settings

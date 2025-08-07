@@ -4,6 +4,7 @@ import hydra
 from omegaconf import DictConfig, OmegaConf
 import torch
 import gymnasium as gym
+import ale_py
 
 # Add root to path to allow imports
 sys.path.append(
@@ -15,6 +16,12 @@ from rl.agents.dqn import DQNAgent
 from rl.agents.vpg import VPGAgent
 from rl.agents.reinforce import REINFORCEAgent
 from rl.environments.wrappers import DiscretizingWrapper
+from gymnasium.wrappers import (
+    GrayscaleObservation,
+    ResizeObservation,
+    FrameStackObservation as FrameStack,
+    FlattenObservation,
+)
 from rl.trainer import Trainer
 from rl.networks.mlp import ActorCriticMLP
 from rl.networks.generic_mlp import GenericMLP
@@ -39,9 +46,27 @@ def main(cfg: DictConfig):
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
     # --- Environment Setup ---
-    env = gym.make(cfg.env.id, render_mode=None)
+    env = gym.make(cfg.env.id, render_mode="rgb_array" if cfg.trainer.record_video else None)
+
+    # Apply Atari wrappers if specified
+    if cfg.env.get("is_atari", False):
+        if cfg.network.name != "hrm":
+            raise ValueError(
+                "Atari environments are only supported with the 'hrm' network."
+            )
+        env = GrayscaleObservation(env)
+        shape = (
+            cfg.env.wrapper_params.warp_frame.height,
+            cfg.env.wrapper_params.warp_frame.width,
+        )
+        env = ResizeObservation(env, shape=shape)
+        env = FrameStack(env, cfg.env.wrapper_params.frame_stack.num_stack)
+        env = FlattenObservation(env)
+
     env.action_space.seed(cfg.seed)
-    if cfg.network.name == "hrm":
+
+    # Apply discretizing wrapper if needed (for HRM on continuous spaces)
+    if cfg.network.name == "hrm" and not cfg.env.get("is_atari", False):
         env = DiscretizingWrapper(env, n_bins=cfg.env.discretize.n_bins)
 
     # --- Network Setup ---

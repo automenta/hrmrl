@@ -44,17 +44,26 @@ class HRM_RL(nn.Module):
                 "bfloat16" if torch.cuda.is_bf16_supported() else "float32"
             )
 
-        if not isinstance(obs_space, gym.spaces.MultiDiscrete):
+        import numpy as np
+        if isinstance(obs_space, gym.spaces.MultiDiscrete):
+            # The HRM model expects a vocab_size, which is the number of unique
+            # tokens. For our discretized observations, this is the number of bins.
+            # We assume all dimensions of MultiDiscrete have the same number of bins.
+            vocab_size = int(obs_space.nvec[0])
+            seq_len = len(obs_space.nvec)
+        elif isinstance(obs_space, gym.spaces.Box) and obs_space.dtype == np.uint8:
+            # Handle flattened image-based observations (e.g., from Atari)
+            if len(obs_space.shape) != 1:
+                raise ValueError(
+                    "HRM_RL with Box obs space requires a 1D flattened input."
+                )
+            # Each pixel is a "token" with a vocab size of 256
+            vocab_size = 256
+            seq_len = np.prod(obs_space.shape).item()
+        else:
             raise ValueError(
-                "HRM_RL requires a MultiDiscrete observation space. "
-                "Please use a wrapper like DiscretizingWrapper."
+                "HRM_RL requires a MultiDiscrete observation space or a flattened Box observation space with dtype=uint8."
             )
-
-        # The HRM model expects a vocab_size, which is the number of unique
-        # tokens. For our discretized observations, this is the number of bins.
-        # We assume all dimensions of MultiDiscrete have the same number of bins.
-        vocab_size = int(self.obs_space.nvec[0])
-        seq_len = len(self.obs_space.nvec)
 
         # Update the config with observation and action space info
         self.hrm_config_dict["vocab_size"] = vocab_size
