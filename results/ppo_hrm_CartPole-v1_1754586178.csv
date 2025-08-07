@@ -1,0 +1,5 @@
+global_step,episode,episode_reward,episode_length
+9,1,9.0,9
+23,2,14.0,14
+38,3,15.0,15
+47,4,9.0,9
