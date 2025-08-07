@@ -1,0 +1,4 @@
+# @package network
+name: mlp
+hidden_layers_actor: [64, 64]
+hidden_layers_critic: [64, 64]

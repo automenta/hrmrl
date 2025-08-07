@@ -1,0 +1,14 @@
+defaults:
+  - agent: ppo
+  - network: mlp
+  - env: cartpole
+  - _self_
+
+# Experiment settings
+total_timesteps: 50000
+seed: 42
+
+# Logging
+wandb:
+  project: "hrm_rl_experiments"
+  entity: null # or your wandb entity

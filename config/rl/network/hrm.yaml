@@ -1,0 +1,4 @@
+# @package network
+name: hrm
+# No specific HRM configs for the RL model yet.
+# This can be extended later.

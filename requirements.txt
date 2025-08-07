@@ -1,3 +1,4 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
 torch
 adam-atan2
 einops
@@ -9,3 +10,5 @@ wandb
 omegaconf
 hydra-core
 huggingface_hub
+gymnasium
+matplotlib
