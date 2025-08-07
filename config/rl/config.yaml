@@ -1,15 +1,19 @@
 defaults:
   - agent: ppo
   - network: mlp
-  - env: cartpole
+  - env: CartPole-v1
   - _self_
 
 # Experiment settings
-total_timesteps: 50000
 seed: 42
-eval_interval: 10000
-n_eval_episodes: 10
-save_checkpoints: false
-record_video: true
+
+trainer:
+  max_timesteps: 50000
+  total_timesteps: 50000
+  log_interval: 1000
+  eval_interval: 10000
+  n_eval_episodes: 10
+  save_checkpoints: false
+  record_video: true
 
 # Logging

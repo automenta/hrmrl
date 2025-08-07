@@ -1,0 +1,7 @@
+- agent=ppo
+- network=hrm
+- env=CartPole-v1
+- seed=0
+- trainer.max_timesteps=1000
+- trainer.log_interval=100
+- trainer.total_timesteps=1000

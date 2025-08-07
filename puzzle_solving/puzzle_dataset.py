@@ -7,6 +7,10 @@ import pydantic
 import torch
 from torch.utils.data import IterableDataset, get_worker_info
 
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).parent.parent))
+
 from models.losses import IGNORE_LABEL_ID
 from dataset.common import PuzzleDatasetMetadata
 

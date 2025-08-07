@@ -25,11 +25,11 @@ class Trainer:
         os.makedirs(self.results_dir, exist_ok=True)
 
         # Evaluation
-        video_dir = self.videos_dir if self.cfg.record_video else None
+        video_dir = self.videos_dir if self.cfg.trainer.record_video else None
         self.evaluator = Evaluator(
             agent,
             env_id=cfg.env.id,
-            n_eval_episodes=cfg.get("n_eval_episodes", 10),
+            n_eval_episodes=cfg.trainer.get("n_eval_episodes", 10),
             video_dir=video_dir,
         )
         self.best_eval_reward = -np.inf
@@ -63,7 +63,7 @@ class Trainer:
 
         last_eval_step = 0
 
-        for global_step in range(1, self.cfg.total_timesteps + 1):
+        for global_step in range(1, self.cfg.trainer.total_timesteps + 1):
             action = self.agent.select_action(obs)
             next_obs, reward, terminated, truncated, info = self.env.step(action)
             done = terminated or truncated
@@ -105,7 +105,7 @@ class Trainer:
                 self.train_log_writer.writerow(train_metrics)
 
             # --- Evaluation ---
-            if global_step - last_eval_step >= self.cfg.eval_interval:
+            if global_step - last_eval_step >= self.cfg.trainer.eval_interval:
                 eval_metrics = self.evaluator.evaluate()
                 print(f"Step: {global_step}, Eval metrics: {eval_metrics}")
                 self.log_data(
@@ -115,7 +115,7 @@ class Trainer:
                     episode_length,
                     eval_metrics,
                 )
-                if self.cfg.save_checkpoints:
+                if self.cfg.trainer.save_checkpoints:
                     self.save_checkpoint(eval_metrics["eval/mean_reward"])
                 last_eval_step = global_step
 

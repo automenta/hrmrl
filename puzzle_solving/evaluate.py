@@ -7,7 +7,12 @@ import torch.distributed as dist
 
 import pydantic
 from omegaconf import OmegaConf
-from pretrain import PretrainConfig, init_train_state, evaluate, create_dataloader
+
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).parent.parent))
+
+from puzzle_solving.pretrain import PretrainConfig, init_train_state, evaluate, create_dataloader
 
 
 class EvalConfig(pydantic.BaseModel):
@@ -28,15 +33,19 @@ def launch():
 
     RANK = 0
     WORLD_SIZE = 1
+    DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
     # Initialize distributed training if in distributed environment (e.g. torchrun)
     if "LOCAL_RANK" in os.environ:
         # Initialize distributed, default device and dtype
-        dist.init_process_group(backend="nccl")
+        if torch.cuda.is_available():
+            dist.init_process_group(backend="nccl")
 
-        RANK = dist.get_rank()
-        WORLD_SIZE = dist.get_world_size()
+            RANK = dist.get_rank()
+            WORLD_SIZE = dist.get_world_size()
 
-        torch.cuda.set_device(int(os.environ["LOCAL_RANK"]))
+            torch.cuda.set_device(int(os.environ["LOCAL_RANK"]))
+        else:
+            WORLD_SIZE = 1
 
     with open(
         os.path.join(os.path.dirname(eval_cfg.checkpoint), "all_config.yaml"), "r"
@@ -67,17 +76,17 @@ def launch():
     )
 
     # Models
-    train_state = init_train_state(config, train_metadata, world_size=WORLD_SIZE)
+    train_state = init_train_state(config, train_metadata, world_size=WORLD_SIZE, device=DEVICE)
     # Try unwrap torch.compile
     try:
         train_state.model.load_state_dict(
-            torch.load(eval_cfg.checkpoint, map_location="cuda"), assign=True
+            torch.load(eval_cfg.checkpoint, map_location=DEVICE), assign=True
         )
     except:
         train_state.model.load_state_dict(
             {
                 k.removeprefix("_orig_mod."): v
-                for k, v in torch.load(eval_cfg.checkpoint, map_location="cuda").items()
+                for k, v in torch.load(eval_cfg.checkpoint, map_location=DEVICE).items()
             },
             assign=True,
         )
@@ -98,6 +107,7 @@ def launch():
         eval_metadata,
         rank=RANK,
         world_size=WORLD_SIZE,
+        device=DEVICE,
     )
 
     if metrics is not None:

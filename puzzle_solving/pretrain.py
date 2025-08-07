@@ -16,7 +16,11 @@ import hydra
 import pydantic
 from omegaconf import DictConfig
 
-from puzzle_dataset import PuzzleDataset, PuzzleDatasetConfig, PuzzleDatasetMetadata
+import sys
+from pathlib import Path
+sys.path.append(str(Path(__file__).parent.parent))
+
+from puzzle_solving.puzzle_dataset import PuzzleDataset, PuzzleDatasetConfig, PuzzleDatasetMetadata
 from utils.functions import load_model_class, get_model_source_path
 from models.sparse_embedding import CastedSparseEmbeddingSignSGD_Distributed
 
@@ -104,7 +108,7 @@ def create_dataloader(
 
 
 def create_model(
-    config: PretrainConfig, train_metadata: PuzzleDatasetMetadata, world_size: int
+    config: PretrainConfig, train_metadata: PuzzleDatasetMetadata, world_size: int, device: str
 ):
     model_cfg = dict(
         **config.arch.__pydantic_extra__,  # type: ignore
@@ -119,10 +123,10 @@ def create_model(
     model_cls = load_model_class(config.arch.name)
     loss_head_cls = load_model_class(config.arch.loss.name)
 
-    with torch.device("cuda"):
+    with torch.device(device):
         model: nn.Module = model_cls(model_cfg)
         model = loss_head_cls(model, **config.arch.loss.__pydantic_extra__)  # type: ignore
-        if "DISABLE_COMPILE" not in os.environ:
+        if "DISABLE_COMPILE" not in os.environ and device == "cuda":
             model = torch.compile(model, dynamic=False)  # type: ignore
 
         # Broadcast parameters from rank 0
@@ -178,7 +182,7 @@ def cosine_schedule_with_warmup_lr_lambda(
 
 
 def init_train_state(
-    config: PretrainConfig, train_metadata: PuzzleDatasetMetadata, world_size: int
+    config: PretrainConfig, train_metadata: PuzzleDatasetMetadata, world_size: int, device: str
 ):
     # Estimated total training steps
     total_steps = int(
@@ -190,7 +194,7 @@ def init_train_state(
 
     # Model
     model, optimizers, optimizer_lrs = create_model(
-        config, train_metadata, world_size=world_size
+        config, train_metadata, world_size=world_size, device=device
     )
 
     return TrainState(
@@ -232,17 +236,18 @@ def train_batch(
     global_batch_size: int,
     rank: int,
     world_size: int,
+    device: str,
 ):
     train_state.step += 1
     if train_state.step > train_state.total_steps:  # At most train_total_steps
         return
 
     # To device
-    batch = {k: v.cuda() for k, v in batch.items()}
+    batch = {k: v.to(device) for k, v in batch.items()}
 
     # Init carry if it is None
     if train_state.carry is None:
-        with torch.device("cuda"):
+        with torch.device(device):
             train_state.carry = train_state.model.initial_carry(batch)  # type: ignore
 
     # Forward
@@ -303,6 +308,7 @@ def evaluate(
     eval_metadata: PuzzleDatasetMetadata,
     rank: int,
     world_size: int,
+    device: str,
 ):
     with torch.inference_mode():
         set_ids = {k: idx for idx, k in enumerate(eval_metadata.sets)}
@@ -316,8 +322,8 @@ def evaluate(
         carry = None
         for set_name, batch, global_batch_size in eval_loader:
             # To device
-            batch = {k: v.cuda() for k, v in batch.items()}
-            with torch.device("cuda"):
+            batch = {k: v.to(device) for k, v in batch.items()}
+            with torch.device(device):
                 carry = train_state.model.initial_carry(batch)  # type: ignore
 
             # Forward
@@ -421,20 +427,24 @@ def load_synced_config(
     return objects[0]  # type: ignore
 
 
-@hydra.main(config_path="config", config_name="cfg_pretrain", version_base=None)
+@hydra.main(config_path="../config", config_name="cfg_pretrain", version_base=None)
 def launch(hydra_config: DictConfig):
     RANK = 0
     WORLD_SIZE = 1
+    DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
     # Initialize distributed training if in distributed environment (e.g. torchrun)
     if "LOCAL_RANK" in os.environ:
         # Initialize distributed, default device and dtype
-        dist.init_process_group(backend="nccl")
+        if torch.cuda.is_available():
+            dist.init_process_group(backend="nccl")
 
-        RANK = dist.get_rank()
-        WORLD_SIZE = dist.get_world_size()
+            RANK = dist.get_rank()
+            WORLD_SIZE = dist.get_world_size()
 
-        torch.cuda.set_device(int(os.environ["LOCAL_RANK"]))
+            torch.cuda.set_device(int(os.environ["LOCAL_RANK"]))
+        else:
+            WORLD_SIZE = 1
 
     # Load sync'ed config
     config = load_synced_config(hydra_config, rank=RANK, world_size=WORLD_SIZE)
@@ -472,7 +482,7 @@ def launch(hydra_config: DictConfig):
     )
 
     # Train state
-    train_state = init_train_state(config, train_metadata, world_size=WORLD_SIZE)
+    train_state = init_train_state(config, train_metadata, world_size=WORLD_SIZE, device=DEVICE)
 
     # Progress bar and logger
     progress_bar = None
@@ -495,6 +505,7 @@ def launch(hydra_config: DictConfig):
                 global_batch_size,
                 rank=RANK,
                 world_size=WORLD_SIZE,
+                device=DEVICE,
             )
 
             if RANK == 0 and metrics is not None:
@@ -509,6 +520,7 @@ def launch(hydra_config: DictConfig):
             eval_metadata,
             rank=RANK,
             world_size=WORLD_SIZE,
+            device=DEVICE,
         )
 
         if RANK == 0 and metrics is not None:
