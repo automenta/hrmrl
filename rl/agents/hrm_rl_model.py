@@ -1,59 +1,48 @@
-import torch
-import torch.nn as nn
-import gymnasium as gym
-from typing import Dict, Optional
 import sys
 import os
+
+import gymnasium as gym
+import torch
+import torch.nn as nn
+from omegaconf import DictConfig, OmegaConf
 
 from models.hrm.hrm_act_v1 import HierarchicalReasoningModel_ACTV1
 
 # Add the root directory to the python path to allow imports from `models`.
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
-def get_default_hrm_config():
-    """
-    Returns a default configuration dictionary for the HRM model.
-    """
-    return {
-        "H_cycles": 2,
-        "L_cycles": 2,
-        "H_layers": 4,
-        "L_layers": 4,
-        "hidden_size": 512,
-        "expansion": 4.0,
-        "num_heads": 8,
-        "pos_encodings": "rope",
-        "rms_norm_eps": 1e-5,
-        "rope_theta": 10000.0,
-        "halt_max_steps": 16,
-        "halt_exploration_prob": 0.1,
-        "forward_dtype": "bfloat16" if torch.cuda.is_bf16_supported() else "float32",
-    }
 
 class HRM_RL(nn.Module):
     def __init__(
         self,
         obs_space: gym.spaces.MultiDiscrete,
         action_space: gym.spaces.Discrete,
-        hrm_config: Optional[Dict] = None,
+        hrm_config: DictConfig,
     ):
         """
         A wrapper for the Hierarchical Reasoning Model to be used as a
         policy/value network in RL.
-        :param obs_space: The (discretized) observation space of the environment.
+
+        :param obs_space: The (discretized) observation space of the
+            environment.
         :param action_space: The action space of the environment.
-        :param hrm_config: A dictionary with the configuration for the HRM model.
-                           If None, a default configuration will be used.
+        :param hrm_config: A DictConfig from Hydra with the configuration for
+            the HRM model.
         """
         super().__init__()
 
         self.obs_space = obs_space
         self.action_space = action_space
+        self.hrm_config = hrm_config
 
-        if hrm_config is None:
-            self.hrm_config_dict = get_default_hrm_config()
-        else:
-            self.hrm_config_dict = hrm_config
+        # Convert DictConfig to a regular dict for the downstream model
+        self.hrm_config_dict = OmegaConf.to_container(hrm_config, resolve=True)
+
+        # Add forward_dtype if not specified, for compatibility with the model
+        if "forward_dtype" not in self.hrm_config_dict:
+            self.hrm_config_dict["forward_dtype"] = (
+                "bfloat16" if torch.cuda.is_bf16_supported() else "float32"
+            )
 
         if not isinstance(obs_space, gym.spaces.MultiDiscrete):
             raise ValueError(
@@ -98,9 +87,7 @@ class HRM_RL(nn.Module):
 
         # The HRM model expects a dictionary as input. We don't use puzzle
         # identifiers, so we pass a dummy tensor.
-        dummy_puzzle_ids = torch.zeros(
-            batch_size, dtype=torch.int64, device=obs.device
-        )
+        dummy_puzzle_ids = torch.zeros(batch_size, dtype=torch.int64, device=obs.device)
         batch_dict = {"inputs": obs, "puzzle_identifiers": dummy_puzzle_ids}
 
         # The HRM model is stateful. For a simple stateless policy, we
@@ -119,9 +106,7 @@ class HRM_RL(nn.Module):
         hidden_state = z_H[:, 0]
 
         # Get policy logits and value
-        policy_logits = self.policy_head(
-            hidden_state.to(self.policy_head.weight.dtype)
-        )
+        policy_logits = self.policy_head(hidden_state.to(self.policy_head.weight.dtype))
         value = self.value_head(hidden_state.to(self.value_head.weight.dtype))
 
         return policy_logits, value.squeeze(-1)

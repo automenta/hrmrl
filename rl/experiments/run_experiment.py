@@ -6,7 +6,9 @@ import torch
 import gymnasium as gym
 
 # Add root to path to allow imports
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
+sys.path.append(
+    os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+)
 
 from rl.agents.ppo import PPOAgent
 from rl.agents.dqn import DQNAgent
@@ -53,7 +55,9 @@ def main(cfg: DictConfig):
                 hidden_layers_critic=cfg.network.hidden_layers,
             ).to(device)
         elif cfg.network.name == "hrm":
-            network = HRM_RL(env.observation_space, env.action_space).to(device)
+            network = HRM_RL(
+                env.observation_space, env.action_space, hrm_config=cfg.network
+            ).to(device)
 
     elif cfg.agent.name == "dqn":
         if cfg.network.name == "mlp":
@@ -63,7 +67,9 @@ def main(cfg: DictConfig):
                 hidden_layers=cfg.network.hidden_layers,
             ).to(device)
         elif cfg.network.name == "hrm":
-            network = HRM_RL(env.observation_space, env.action_space).to(device)
+            network = HRM_RL(
+                env.observation_space, env.action_space, hrm_config=cfg.network
+            ).to(device)
 
     elif cfg.agent.name == "vpg" or cfg.agent.name == "reinforce":
         if cfg.network.name == "mlp":
@@ -75,7 +81,9 @@ def main(cfg: DictConfig):
                 hidden_layers_critic=cfg.network.hidden_layers,
             ).to(device)
         elif cfg.network.name == "hrm":
-            network = HRM_RL(env.observation_space, env.action_space).to(device)
+            network = HRM_RL(
+                env.observation_space, env.action_space, hrm_config=cfg.network
+            ).to(device)
 
     if network is None:
         raise ValueError(

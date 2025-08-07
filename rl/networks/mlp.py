@@ -34,12 +34,8 @@ class ActorCriticMLP(nn.Module):
         hidden_layers_critic: Sequence[int] = (64, 64),
     ):
         super().__init__()
-        self.actor = _MLP(
-            input_dim, action_dim, hidden_layers_actor
-        )
-        self.critic = _MLP(
-            input_dim, 1, hidden_layers_critic
-        )
+        self.actor = _MLP(input_dim, action_dim, hidden_layers_actor)
+        self.critic = _MLP(input_dim, 1, hidden_layers_critic)
 
     def forward(self, x: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         logits = self.actor(x)

@@ -56,9 +56,7 @@ class ReplayBuffer:
 
     def sample(
         self, batch_size: int
-    ) -> tuple[
-        torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor
-    ]:
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         """
         Samples a batch of transitions from the buffer.
         """
