@@ -1,3 +1,8 @@
 # @package network
 name: mlp
-hidden_layers: [64, 64]
+
+# This file is a pointer to the detailed configuration in network_part.
+# It allows for easy selection (e.g., `network=mlp`) while keeping
+# the component definitions separate for hybrid model composition.
+defaults:
+  - /network_part@_here_: mlp

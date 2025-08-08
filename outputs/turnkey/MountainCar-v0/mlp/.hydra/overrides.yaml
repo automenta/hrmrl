@@ -1,0 +1,3 @@
+- agent=ppo
+- env=MountainCar-v0
+- network=mlp

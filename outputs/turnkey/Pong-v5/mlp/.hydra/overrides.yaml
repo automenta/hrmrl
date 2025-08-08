@@ -1,0 +1,3 @@
+- agent=ppo
+- env=Pong-v5
+- network=mlp

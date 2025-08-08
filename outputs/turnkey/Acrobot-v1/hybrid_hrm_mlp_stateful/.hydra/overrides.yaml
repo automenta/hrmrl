@@ -1,0 +1,4 @@
+- agent=ppo
+- env=Acrobot-v1
+- network=hrm_actor_mlp_critic
+- network.actor.stateful=true

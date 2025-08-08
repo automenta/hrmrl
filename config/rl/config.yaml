@@ -8,12 +8,12 @@ defaults:
 seed: 42
 
 trainer:
-  max_timesteps: 50000
-  total_timesteps: 50000
+  max_timesteps: 2500
+  total_timesteps: 2500
   log_interval: 1000
   eval_interval: 10000
   n_eval_episodes: 10
   save_checkpoints: false
-  record_video: true
+  record_video: false
 
 # Logging

@@ -1,0 +1,46 @@
+agent:
+  name: ppo
+  lr: 0.0003
+  gamma: 0.99
+  n_steps: 2048
+  batch_size: 64
+  ppo_epochs: 10
+  gae_lambda: 0.95
+  ppo_clip: 0.2
+  ent_coef: 0.01
+  vf_coef: 0.5
+  grad_clip: 0.5
+network:
+  actor:
+    name: hrm
+    stateful: true
+    H_cycles: 1
+    L_cycles: 1
+    H_layers: 4
+    L_layers: 4
+    hidden_size: 512
+    expansion: 4.0
+    num_heads: 8
+    pos_encodings: rope
+    rms_norm_eps: 1.0e-05
+    rope_theta: 10000.0
+    halt_max_steps: 16
+    halt_exploration_prob: 0.1
+  critic:
+    name: mlp
+    hidden_layers:
+    - 64
+    - 64
+env:
+  id: CartPole-v1
+  discretize:
+    n_bins: 8
+seed: 42
+trainer:
+  max_timesteps: 2500
+  total_timesteps: 2500
+  log_interval: 1000
+  eval_interval: 10000
+  n_eval_episodes: 10
+  save_checkpoints: false
+  record_video: false

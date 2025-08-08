@@ -1,0 +1,2 @@
+global_step,ppo/actor_loss,ppo/critic_loss,ppo/entropy
+2048,16.627187728881836,5.653931140899658,1.0539747476577759

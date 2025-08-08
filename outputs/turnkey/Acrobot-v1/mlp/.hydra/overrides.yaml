@@ -1,0 +1,3 @@
+- agent=ppo
+- env=Acrobot-v1
+- network=mlp

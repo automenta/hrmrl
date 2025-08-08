@@ -1,0 +1,4 @@
+- agent=ppo
+- env=Acrobot-v1
+- network=hrm
+- ++network.stateful=false

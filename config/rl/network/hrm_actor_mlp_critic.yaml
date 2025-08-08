@@ -1,0 +1,9 @@
+# @package network
+# Defines a hybrid network with an HRM actor and an MLP critic.
+# This structure allows for easy composition of different network parts.
+
+defaults:
+  # Load the 'hrm.yaml' config from the 'network_part' group into the 'actor' key.
+  - /network_part@actor: hrm
+  # Load the 'mlp.yaml' config from the 'network_part' group into the 'critic' key.
+  - /network_part@critic: mlp

@@ -25,15 +25,16 @@ class Evaluator:
 
         for _ in range(self.n_eval_episodes):
             obs, _ = self.env.reset()
+            hidden_state = self.agent.get_initial_hidden_state()
             done = False
             ep_reward = 0
             ep_len = 0
             while not done:
-                # For evaluation, we want to take the best action, not a random one.
-                # This requires a deterministic version of select_action.
-                # I will need to add this to the agent interface.
-                action = self.agent.select_action(obs, deterministic=True)
+                action, new_hidden_state = self.agent.select_action(
+                    obs, hidden_state, deterministic=True
+                )
                 obs, reward, terminated, truncated, _ = self.env.step(action)
+                hidden_state = new_hidden_state
                 done = terminated or truncated
                 ep_reward += reward
                 ep_len += 1
