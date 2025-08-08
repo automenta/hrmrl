@@ -50,9 +50,6 @@ def build_network_for_ppo(cfg: DictConfig, obs_space, action_space, device: str)
 
 @hydra.main(config_path="../../config/rl", config_name="config", version_base=None)
 def main(cfg: DictConfig):
-    OmegaConf.set_struct(cfg, False)
-    if "env" not in cfg:
-        cfg.env = cfg._group_; del cfg["_group_"]
     print(OmegaConf.to_yaml(cfg))
 
     set_seed(cfg.seed)

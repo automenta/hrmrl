@@ -1,0 +1,3 @@
+- agent=ppo
+- network=hrm
+- env=CartPole-v1

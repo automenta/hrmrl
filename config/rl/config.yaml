@@ -2,6 +2,7 @@ defaults:
   - agent: ppo
   - network: hrm
   - env: Pong-v5
+  - override /env: ${env}
   - _self_
 
 # Experiment settings
