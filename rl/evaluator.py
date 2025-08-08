@@ -5,7 +5,11 @@ import os
 
 class Evaluator:
     def __init__(
-        self, agent, env_id: str, n_eval_episodes: int = 10, video_dir: str = None
+        self,
+        agent,
+        env_id: str,
+        n_eval_episodes: int = 10,
+        video_dir: str = None,
     ):
         self.agent = agent
         self.env_id = env_id

@@ -1,4 +1,5 @@
 # @package agent
+_target_: rl.agents.reinforce.REINFORCEAgent
 name: reinforce
 lr: 1e-4
 gamma: 0.99

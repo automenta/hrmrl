@@ -18,9 +18,14 @@ from omegaconf import DictConfig
 
 import sys
 from pathlib import Path
+
 sys.path.append(str(Path(__file__).parent.parent))
 
-from puzzle_solving.puzzle_dataset import PuzzleDataset, PuzzleDatasetConfig, PuzzleDatasetMetadata
+from puzzle_solving.puzzle_dataset import (
+    PuzzleDataset,
+    PuzzleDatasetConfig,
+    PuzzleDatasetMetadata,
+)
 from utils.functions import load_model_class, get_model_source_path
 from models.sparse_embedding import CastedSparseEmbeddingSignSGD_Distributed
 
@@ -108,7 +113,10 @@ def create_dataloader(
 
 
 def create_model(
-    config: PretrainConfig, train_metadata: PuzzleDatasetMetadata, world_size: int, device: str
+    config: PretrainConfig,
+    train_metadata: PuzzleDatasetMetadata,
+    world_size: int,
+    device: str,
 ):
     model_cfg = dict(
         **config.arch.__pydantic_extra__,  # type: ignore
@@ -182,7 +190,10 @@ def cosine_schedule_with_warmup_lr_lambda(
 
 
 def init_train_state(
-    config: PretrainConfig, train_metadata: PuzzleDatasetMetadata, world_size: int, device: str
+    config: PretrainConfig,
+    train_metadata: PuzzleDatasetMetadata,
+    world_size: int,
+    device: str,
 ):
     # Estimated total training steps
     total_steps = int(
@@ -482,7 +493,9 @@ def launch(hydra_config: DictConfig):
     )
 
     # Train state
-    train_state = init_train_state(config, train_metadata, world_size=WORLD_SIZE, device=DEVICE)
+    train_state = init_train_state(
+        config, train_metadata, world_size=WORLD_SIZE, device=DEVICE
+    )
 
     # Progress bar and logger
     progress_bar = None

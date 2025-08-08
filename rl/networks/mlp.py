@@ -9,7 +9,10 @@ class _MLP(nn.Module):
     """
 
     def __init__(
-        self, input_dim: int, output_dim: int, hidden_layers: Sequence[int] = (256, 256)
+        self,
+        input_dim: int,
+        output_dim: int,
+        hidden_layers: Sequence[int] = (256, 256),
     ):
         super().__init__()
         layers = []

@@ -10,9 +10,15 @@ from omegaconf import OmegaConf
 
 import sys
 from pathlib import Path
+
 sys.path.append(str(Path(__file__).parent.parent))
 
-from puzzle_solving.pretrain import PretrainConfig, init_train_state, evaluate, create_dataloader
+from puzzle_solving.pretrain import (
+    PretrainConfig,
+    init_train_state,
+    evaluate,
+    create_dataloader,
+)
 
 
 class EvalConfig(pydantic.BaseModel):
@@ -76,7 +82,9 @@ def launch():
     )
 
     # Models
-    train_state = init_train_state(config, train_metadata, world_size=WORLD_SIZE, device=DEVICE)
+    train_state = init_train_state(
+        config, train_metadata, world_size=WORLD_SIZE, device=DEVICE
+    )
     # Try unwrap torch.compile
     try:
         train_state.model.load_state_dict(

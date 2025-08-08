@@ -1,52 +1,18 @@
-import os
-import sys
 import hydra
-from omegaconf import DictConfig, OmegaConf
 import torch
-import torch.nn as nn
 import gymnasium as gym
+from omegaconf import DictConfig, OmegaConf
 
-# Add root to path to allow imports
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
-
-from rl.agents.ppo import PPOAgent
-from rl.agents.dqn import DQNAgent
-from rl.agents.vpg import VPGAgent
-from rl.agents.reinforce import REINFORCEAgent
+from rl.utils.logger import Logger
+from rl.utils.seeding import set_seed
 from rl.environments.wrappers import DiscretizingWrapper
 from gymnasium.wrappers import (
-    GrayscaleObservation, ResizeObservation, FrameStackObservation as FrameStack, FlattenObservation
+    GrayscaleObservation,
+    ResizeObservation,
+    FrameStackObservation as FrameStack,
+    FlattenObservation,
 )
-from rl.trainer import Trainer
-from rl.networks.mlp import ActorCriticMLP
-from rl.networks.generic_mlp import GenericMLP
-from rl.agents.hrm_rl_model import HRM_RL
-from rl.utils.seeding import set_seed
-from rl.networks.wrappers import ActorCriticWrapper
 
-def _build_single_network(cfg: DictConfig, obs_space, action_space, device: str, mode: str) -> nn.Module:
-    """Builds a single network component."""
-    net_name = cfg.name
-    stateful = cfg.get("stateful", False)
-
-    if net_name == "mlp":
-        if mode == "actor_critic":
-            return ActorCriticMLP(obs_space.shape[0], action_space.n, cfg.hidden_layers, cfg.hidden_layers).to(device)
-        output_dim = action_space.n if mode == "actor_only" else 1
-        return GenericMLP(obs_space.shape[0], output_dim, cfg.hidden_layers).to(device)
-
-    elif net_name == "hrm":
-        return HRM_RL(obs_space, action_space, hrm_config=cfg, mode=mode, stateful=stateful).to(device)
-
-    raise ValueError(f"Unsupported network type: {net_name}")
-
-def build_network_for_ppo(cfg: DictConfig, obs_space, action_space, device: str) -> nn.Module:
-    """Builds a network for the PPO agent, supporting hybrid models."""
-    if "actor" in cfg.network and "critic" in cfg.network:
-        actor_net = _build_single_network(cfg.network.actor, obs_space, action_space, device, "actor_only")
-        critic_net = _build_single_network(cfg.network.critic, obs_space, action_space, device, "critic_only")
-        return ActorCriticWrapper(actor_net, critic_net).to(device)
-    return _build_single_network(cfg.network, obs_space, action_space, device, "actor_critic")
 
 @hydra.main(config_path="../../config/rl", config_name="config", version_base=None)
 def main(cfg: DictConfig):
@@ -55,18 +21,23 @@ def main(cfg: DictConfig):
     set_seed(cfg.seed)
     device = "cuda" if torch.cuda.is_available() else "cpu"
 
-    is_hybrid = "actor" in cfg.network
-    is_stateful = cfg.network.get("stateful", False) or (is_hybrid and cfg.network.actor.get("stateful", False))
-    if (is_hybrid or is_stateful) and cfg.agent.name != 'ppo':
-        raise ValueError(f"Stateful and hybrid networks are only supported for PPO, not {cfg.agent.name}.")
-
-    env = gym.make(cfg.env.id, render_mode="rgb_array" if cfg.trainer.record_video else None)
+    # --- Environment Setup ---
+    env = gym.make(
+        cfg.env.id, render_mode="rgb_array" if cfg.trainer.record_video else None
+    )
 
     is_hrm_used = "hrm" in OmegaConf.to_yaml(cfg.network)
     if cfg.env.get("is_atari", False):
-        if not is_hrm_used: raise ValueError("Atari environments require the 'hrm' network.")
+        if not is_hrm_used:
+            raise ValueError("Atari environments require the 'hrm' network.")
         env = GrayscaleObservation(env)
-        env = ResizeObservation(env, (cfg.env.wrapper_params.warp_frame.height, cfg.env.wrapper_params.warp_frame.width))
+        env = ResizeObservation(
+            env,
+            (
+                cfg.env.wrapper_params.warp_frame.height,
+                cfg.env.wrapper_params.warp_frame.width,
+            ),
+        )
         env = FrameStack(env, cfg.env.wrapper_params.frame_stack.num_stack)
         env = FlattenObservation(env)
 
@@ -74,27 +45,36 @@ def main(cfg: DictConfig):
     if is_hrm_used and not cfg.env.get("is_atari", False):
         env = DiscretizingWrapper(env, n_bins=cfg.env.discretize.n_bins)
 
-    # --- Network and Agent Setup ---
-    agent_name = cfg.agent.name
-    if agent_name == "ppo":
-        network = build_network_for_ppo(cfg, env.observation_space, env.action_space, device)
-    elif agent_name in ["vpg", "reinforce"]:
-        network = _build_single_network(cfg.network, env.observation_space, env.action_space, device, "actor_critic")
-    elif agent_name == "dqn":
-        network = _build_single_network(cfg.network, env.observation_space, env.action_space, device, "actor_only")
-    else:
-        raise ValueError(f"Unknown agent: {agent_name}")
+    # --- Agent and Network Setup ---
+    network = hydra.utils.instantiate(
+        cfg.network,
+        obs_space=env.observation_space,
+        action_space=env.action_space,
+        device=device,
+    )
+    agent = hydra.utils.instantiate(
+        cfg.agent,
+        obs_space=env.observation_space,
+        action_space=env.action_space,
+        network=network,
+        device=device,
+    )
 
-    agent_class = {"ppo": PPOAgent, "dqn": DQNAgent, "vpg": VPGAgent, "reinforce": REINFORCEAgent}[agent_name]
-    agent_config = OmegaConf.to_container(cfg.agent, resolve=True)
-    agent_config.update({"obs_space": env.observation_space, "action_space": env.action_space, "device": device, "network": network})
-    del agent_config["name"]
-    agent = agent_class(**agent_config)
+    # --- Trainer Setup ---
+    logger = Logger(output_dir=".")
+    trainer = hydra.utils.instantiate(
+        cfg.trainer, agent=agent, env=env, logger=logger, _convert_="partial"
+    )
 
-    trainer = Trainer(cfg, agent, env)
+    # --- Training ---
     trainer.train()
+
+    # --- Evaluation ---
+    # The evaluation loop can be added here.
+    # For now, we will just close the environment.
     trainer.close()
-    env.close()
+    logger.close()
+
 
 if __name__ == "__main__":
     main()

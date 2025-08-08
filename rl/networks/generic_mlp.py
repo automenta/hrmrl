@@ -9,7 +9,10 @@ class GenericMLP(nn.Module):
     """
 
     def __init__(
-        self, input_dim: int, output_dim: int, hidden_layers: Sequence[int] = (256, 256)
+        self,
+        input_dim: int,
+        output_dim: int,
+        hidden_layers: Sequence[int] = (256, 256),
     ):
         """
         :param input_dim: The dimension of the input.

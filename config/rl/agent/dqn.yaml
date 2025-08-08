@@ -1,4 +1,5 @@
 # @package agent
+_target_: rl.agents.dqn.DQNAgent
 name: dqn
 lr: 1e-4
 gamma: 0.99

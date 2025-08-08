@@ -1,4 +1,5 @@
 # @package agent
+_target_: rl.agents.ppo.PPOAgent
 name: ppo
 lr: 3e-4
 gamma: 0.99

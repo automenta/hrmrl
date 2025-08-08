@@ -1,6 +1,3 @@
-import sys
-import os
-
 import gymnasium as gym
 import torch
 import torch.nn as nn
@@ -11,9 +8,6 @@ from models.hrm.hrm_act_v1 import (
     HierarchicalReasoningModel_ACTV1Carry,
     HierarchicalReasoningModel_ACTV1InnerCarry,
 )
-
-# Add the root directory to the python path to allow imports from `models`.
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "../..")))
 
 
 class HRM_RL(nn.Module):
@@ -55,31 +49,38 @@ class HRM_RL(nn.Module):
 
         # Add forward_dtype if not specified, for compatibility with the model
         if "forward_dtype" not in self.hrm_config_dict:
-            self.hrm_config_dict["forward_dtype"] = (
-                "bfloat16" if torch.cuda.is_bf16_supported() else "float32"
-            )
+            if torch.cuda.is_bf16_supported():
+                self.hrm_config_dict["forward_dtype"] = "bfloat16"
+            else:
+                self.hrm_config_dict["forward_dtype"] = "float32"
 
         import numpy as np
+
         if isinstance(obs_space, gym.spaces.MultiDiscrete):
             vocab_size = int(obs_space.nvec[0])
             seq_len = len(obs_space.nvec)
         elif isinstance(obs_space, gym.spaces.Box) and obs_space.dtype == np.uint8:
             if len(obs_space.shape) != 1:
-                raise ValueError("HRM_RL with Box obs space requires a 1D flattened input.")
+                raise ValueError(
+                    "HRM_RL with Box obs space requires a 1D flattened input."
+                )
             vocab_size = 256
             seq_len = np.prod(obs_space.shape).item()
         else:
             raise ValueError(
-                "HRM_RL requires a MultiDiscrete or flattened uint8 Box observation space."
+                "HRM_RL requires a MultiDiscrete or "
+                "flattened uint8 Box observation space."
             )
 
-        self.hrm_config_dict.update({
-            "vocab_size": vocab_size,
-            "seq_len": seq_len,
-            "puzzle_emb_ndim": 0,
-            "num_puzzle_identifiers": 1,
-            "batch_size": self.hrm_config_dict.get("batch_size", 1),
-        })
+        self.hrm_config_dict.update(
+            {
+                "vocab_size": vocab_size,
+                "seq_len": seq_len,
+                "puzzle_emb_ndim": 0,
+                "num_puzzle_identifiers": 1,
+                "batch_size": self.hrm_config_dict.get("batch_size", 1),
+            }
+        )
 
         self.hrm = HierarchicalReasoningModel_ACTV1(self.hrm_config_dict)
 
@@ -116,11 +117,15 @@ class HRM_RL(nn.Module):
 
         policy_logits = None
         if self.mode in ["actor_critic", "actor_only"]:
-            policy_logits = self.policy_head(hidden_state.to(self.policy_head.weight.dtype))
+            policy_logits = self.policy_head(
+                hidden_state.to(self.policy_head.weight.dtype)
+            )
 
         value = None
         if self.mode in ["actor_critic", "critic_only"]:
-            value = self.value_head(hidden_state.to(self.value_head.weight.dtype)).squeeze(-1)
+            value = self.value_head(
+                hidden_state.to(self.value_head.weight.dtype)
+            ).squeeze(-1)
 
         if self.mode == "actor_critic":
             output = (policy_logits, value)
@@ -139,7 +144,12 @@ class HRM_RL(nn.Module):
     def get_initial_carry(self, batch_size=1):
         """Returns the initial recurrent state (carry) for the HRM model."""
         device = next(self.parameters()).device
-        dummy_obs = torch.zeros(batch_size, self.hrm_config_dict["seq_len"], device=device, dtype=torch.int64)
+        dummy_obs = torch.zeros(
+            batch_size,
+            self.hrm_config_dict["seq_len"],
+            device=device,
+            dtype=torch.int64,
+        )
         dummy_puzzle_ids = torch.zeros(batch_size, dtype=torch.int64, device=device)
         batch_dict = {"inputs": dummy_obs, "puzzle_identifiers": dummy_puzzle_ids}
         return self.hrm.initial_carry(batch_dict)
@@ -154,7 +164,9 @@ class HRM_RL(nn.Module):
         inner_carries = [c.inner_carry for c in carries]
         z_H = torch.cat([ic.z_H for ic in inner_carries], dim=0)
         z_L = torch.cat([ic.z_L for ic in inner_carries], dim=0)
-        stacked_inner_carry = HierarchicalReasoningModel_ACTV1InnerCarry(z_H=z_H, z_L=z_L)
+        stacked_inner_carry = HierarchicalReasoningModel_ACTV1InnerCarry(
+            z_H=z_H, z_L=z_L
+        )
 
         steps = torch.cat([c.steps for c in carries], dim=0)
         halted = torch.cat([c.halted for c in carries], dim=0)

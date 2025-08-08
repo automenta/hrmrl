@@ -4,6 +4,7 @@ import torch.optim as optim
 from torch.distributions import Categorical
 import numpy as np
 import gymnasium as gym
+from typing import Optional, Tuple, Dict, Any
 
 from .base.base_agent import BaseAgent
 from .hrm_rl_model import HRM_RL
@@ -14,12 +15,13 @@ class REINFORCEAgent(BaseAgent):
         self,
         obs_space: gym.spaces.Space,
         action_space: gym.spaces.Discrete,
-        device: str,
         network: nn.Module,
-        gamma: float = 0.99,
+        device: str,
         lr: float = 1e-4,
+        gamma: float = 0.99,
+        **kwargs,
     ):
-        super().__init__(obs_space, action_space, device, network, lr, gamma)
+        super().__init__(obs_space, action_space, network, device, lr, gamma)
         self.policy_network = self.network
         self.optimizer = optim.Adam(self.policy_network.parameters(), lr=self.lr)
 
@@ -44,10 +46,14 @@ class REINFORCEAgent(BaseAgent):
         for key in self.memory:
             self.memory[key] = []
 
-    def select_action(self, obs: np.ndarray, deterministic: bool = False) -> int:
-        obs_tensor = (
-            torch.from_numpy(obs).to(self.device, dtype=self.obs_dtype).unsqueeze(0)
-        )
+    def select_action(
+        self,
+        obs: np.ndarray,
+        hidden_state: Optional[Tuple],
+        deterministic: bool = False,
+    ) -> Tuple[int, Optional[Tuple]]:
+        obs_tensor = torch.from_numpy(obs).to(self.device, dtype=self.obs_dtype)
+        obs_tensor = obs_tensor.unsqueeze(0)
 
         logits = self.policy_network(obs_tensor)
         if isinstance(self.policy_network, HRM_RL):
@@ -61,13 +67,21 @@ class REINFORCEAgent(BaseAgent):
 
         self.cached_log_prob = m.log_prob(action)
 
-        return action.item()
+        return action.item(), None
 
-    def store_transition(self, obs, action, reward, done):
+    def store_transition(
+        self,
+        obs: np.ndarray,
+        action: int,
+        reward: float,
+        next_obs: np.ndarray,
+        done: bool,
+        info: Dict[str, Any],
+    ):
         self.memory["log_probs"].append(self.cached_log_prob)
         self.memory["rewards"].append(reward)
 
-    def update(self):
+    def update(self, **kwargs) -> Optional[Dict[str, float]]:
         if not self.memory["log_probs"]:
             return None
 

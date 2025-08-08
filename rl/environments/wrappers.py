@@ -3,14 +3,18 @@ import numpy as np
 
 
 class DiscretizingWrapper(gym.ObservationWrapper):
-    def __init__(self, env: gym.Env, n_bins: int, default_clip_value: float = 10.0):
+    def __init__(
+        self, env: gym.Env, n_bins: int, default_clip_value: float = 10.0
+    ):
         """
-        A wrapper to discretize continuous observation spaces from a Box space to a MultiDiscrete space.
-        It automatically handles infinite bounds by clipping them to a default value.
+        A wrapper to discretize continuous observation spaces from a Box space
+        to a MultiDiscrete space. It automatically handles infinite bounds by
+        clipping them to a default value.
 
         :param env: The gymnasium environment.
         :param n_bins: The number of bins to discretize each dimension into.
-        :param default_clip_value: The value to use for clipping infinite bounds.
+        :param default_clip_value: The value to use for clipping infinite
+            bounds.
         """
         super().__init__(env)
 

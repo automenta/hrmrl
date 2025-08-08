@@ -1,4 +1,5 @@
 # @package agent
+_target_: rl.agents.vpg.VPGAgent
 name: vpg
 lr: 1e-4
 gamma: 0.99

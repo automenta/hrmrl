@@ -1,13 +1,15 @@
 import torch
 import torch.nn as nn
 
+
 class ActorCriticWrapper(nn.Module):
     """A wrapper for separate actor and critic networks."""
+
     def __init__(self, actor_network: nn.Module, critic_network: nn.Module):
         super().__init__()
         self.actor = actor_network
         self.critic = critic_network
-        self.stateful = getattr(self.actor, 'stateful', False)
+        self.stateful = getattr(self.actor, "stateful", False)
 
     def forward(self, obs: torch.Tensor, hidden_state: tuple | None = None):
         # Note: The original implementation had a bug where the stateless path

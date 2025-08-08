@@ -12,6 +12,3 @@ hydra-core
 huggingface_hub
 gymnasium
 matplotlib
-black
-flake8
-pytest

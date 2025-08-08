@@ -5,6 +5,7 @@ import numpy as np
 import gymnasium as gym
 import random
 import math
+from typing import Optional, Tuple, Dict, Any
 
 from .base.base_agent import BaseAgent
 from ..utils.replay_buffer import ReplayBuffer
@@ -17,18 +18,19 @@ class DQNAgent(BaseAgent):
         self,
         obs_space: gym.spaces.Space,
         action_space: gym.spaces.Discrete,
-        device: str,
         network: nn.Module,
-        gamma: float = 0.99,
+        device: str,
         lr: float = 1e-4,
+        gamma: float = 0.99,
         replay_buffer_size: int = 10000,
         batch_size: int = 128,
         tau: float = 0.005,
         epsilon_start: float = 0.9,
         epsilon_end: float = 0.05,
         epsilon_decay: float = 1000,
+        **kwargs,
     ):
-        super().__init__(obs_space, action_space, device, network, lr, gamma)
+        super().__init__(obs_space, action_space, network, device, lr, gamma)
         self.q_network = self.network
         self.target_q_network = copy.deepcopy(self.network).to(self.device)
         self.target_q_network.load_state_dict(self.q_network.state_dict())
@@ -58,7 +60,7 @@ class DQNAgent(BaseAgent):
             self.obs_space.shape,
             1,
             self.device,
-            obs_dtype=self.obs_dtype,
+            self.obs_dtype,
         )
         self.steps_done = 0
 
@@ -75,7 +77,12 @@ class DQNAgent(BaseAgent):
             q_values = q_values[0]
         return q_values
 
-    def select_action(self, obs: np.ndarray, deterministic: bool = False) -> int:
+    def select_action(
+        self,
+        obs: np.ndarray,
+        hidden_state: Optional[Tuple],
+        deterministic: bool = False,
+    ) -> Tuple[int, Optional[Tuple]]:
         if deterministic:
             eps_threshold = -1.0  # Never explore
         else:
@@ -88,17 +95,27 @@ class DQNAgent(BaseAgent):
 
         if sample > eps_threshold:
             with torch.no_grad():
-                obs_tensor = (
-                    torch.from_numpy(obs)
-                    .to(self.device, dtype=self.tensor_obs_dtype)
-                    .unsqueeze(0)
+                obs_tensor = torch.from_numpy(obs).to(
+                    self.device, dtype=self.tensor_obs_dtype
                 )
+                obs_tensor = obs_tensor.unsqueeze(0)
                 q_values = self._get_q_values(obs_tensor)
-                return q_values.argmax().item()
+                return q_values.argmax().item(), None
         else:
-            return self.action_space.sample()
+            return self.action_space.sample(), None
 
-    def update(self):
+    def store_transition(
+        self,
+        obs: np.ndarray,
+        action: int,
+        reward: float,
+        next_obs: np.ndarray,
+        done: bool,
+        info: Dict[str, Any],
+    ):
+        self.replay_buffer.add(obs, np.array([action]), reward, next_obs, done)
+
+    def update(self, **kwargs) -> Optional[Dict[str, float]]:
         if len(self.replay_buffer) < self.batch_size:
             return None
 
@@ -107,16 +124,13 @@ class DQNAgent(BaseAgent):
         )
 
         with torch.no_grad():
-            next_q_values = self._get_q_values(next_obs.to(self.tensor_obs_dtype)).max(
-                1
-            )[0]
+            next_q = self._get_q_values(next_obs.to(self.tensor_obs_dtype))
+            next_q_values = next_q.max(1)[0]
             target_q_values = rewards + (1 - dones) * self.gamma * next_q_values
 
-        current_q_values = (
-            self._get_q_values(obs.to(self.tensor_obs_dtype))
-            .gather(1, actions.long())
-            .squeeze(1)
-        )
+        current_q_values = self._get_q_values(obs.to(self.tensor_obs_dtype))
+        current_q_values = current_q_values.gather(1, actions.long())
+        current_q_values = current_q_values.squeeze(1)
 
         loss = nn.functional.smooth_l1_loss(current_q_values, target_q_values)
 
@@ -132,10 +146,8 @@ class DQNAgent(BaseAgent):
         target_net_state_dict = self.target_q_network.state_dict()
         q_net_state_dict = self.q_network.state_dict()
         for key in q_net_state_dict:
-            target_net_state_dict[key] = q_net_state_dict[
-                key
-            ] * self.tau + target_net_state_dict[key] * (1 - self.tau)
+            target_net_state_dict[key] = (
+                q_net_state_dict[key] * self.tau
+                + target_net_state_dict[key] * (1 - self.tau)
+            )
         self.target_q_network.load_state_dict(target_net_state_dict)
-
-    def store_transition(self, obs, action, reward, next_obs, done):
-        self.replay_buffer.add(obs, np.array([action]), reward, next_obs, done)

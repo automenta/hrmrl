@@ -1,4 +1,5 @@
 # @package network
+_target_: rl.networks.mlp.ActorCriticMLP
 name: mlp
 
 # This file is a pointer to the detailed configuration in network_part.

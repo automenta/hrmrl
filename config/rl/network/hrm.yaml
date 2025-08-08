@@ -1,4 +1,5 @@
 # @package network
+_target_: rl.agents.hrm_rl_model.HRM_RL
 name: hrm
 stateful: false
 

@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hrm-rl"
+version = "0.1.0"
+description = "A research framework for the Hierarchical Reasoning Model (HRM) in Reinforcement Learning."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { file = "LICENSE" }
+
+[tool.setuptools.packages.find]
+where = ["."]
+exclude = ["assets*", "config*", "dataset*", "docs*", "outputs*", "results*"]
