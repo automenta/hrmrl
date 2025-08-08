@@ -22,24 +22,7 @@ from rl.networks.mlp import ActorCriticMLP
 from rl.networks.generic_mlp import GenericMLP
 from rl.agents.hrm_rl_model import HRM_RL
 from rl.utils.seeding import set_seed
-
-class ActorCriticWrapper(nn.Module):
-    """A wrapper for separate actor and critic networks."""
-    def __init__(self, actor_network: nn.Module, critic_network: nn.Module):
-        super().__init__()
-        self.actor = actor_network
-        self.critic = critic_network
-        self.stateful = getattr(self.actor, 'stateful', False)
-
-    def forward(self, obs: torch.Tensor, hidden_state: tuple | None = None):
-        logits, new_hidden_state = self.actor(obs, hidden_state) if self.stateful else (self.actor(obs), None)
-        value = self.critic(obs).squeeze(-1)
-        return ((logits, value), new_hidden_state) if self.stateful else (logits, value)
-
-    def get_initial_carry(self, batch_size: int = 1):
-        if self.stateful:
-            return self.actor.get_initial_carry(batch_size)
-        raise RuntimeError("Cannot get initial carry from a non-stateful network.")
+from rl.networks.wrappers import ActorCriticWrapper
 
 def _build_single_network(cfg: DictConfig, obs_space, action_space, device: str, mode: str) -> nn.Module:
     """Builds a single network component."""

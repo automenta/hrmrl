@@ -1,0 +1,4 @@
+- agent=ppo
+- network=hrm
+- ++network.stateful=true
+- env=CartPole-v1

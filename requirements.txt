@@ -1,4 +1,7 @@
 --extra-index-url https://download.pytorch.org/whl/cpu
+torch
+torchvision
+torchaudio
 einops
 tqdm
 coolname
@@ -11,3 +14,4 @@ gymnasium
 matplotlib
 black
 flake8
+pytest

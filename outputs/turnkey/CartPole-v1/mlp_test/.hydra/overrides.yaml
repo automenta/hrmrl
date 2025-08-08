@@ -1,0 +1,3 @@
+- agent=ppo
+- network=mlp
+- env=CartPole-v1
